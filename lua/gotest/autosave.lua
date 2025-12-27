@@ -97,6 +97,9 @@ local attach_to_buffer = function(bufnr, command)
         command,
         -- What do we do with the output
         {
+          env = {
+            GOEXPERIMENT = "jsonv2",
+          },
           stdout_buffered = true, -- One output line at a time
           on_stdout = append_data,
           on_stderr = function() end,

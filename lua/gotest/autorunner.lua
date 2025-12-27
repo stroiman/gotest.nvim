@@ -88,7 +88,7 @@ M.setup = function(opts)
       local std_out_buffer = ""
       local std_err_buffer = ""
       currentProcess = vim.system({ "go", "test", "./...", "-test.short", "-json", "-vet=off" }, {
-        env = { GOEXPERIMENT = "synctest" },
+        env = { GOEXPERIMENT = "jsonv2" },
         text = true,
         stdout = function(err, chunk)
           if not chunk then
