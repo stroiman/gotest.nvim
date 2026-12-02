@@ -64,36 +64,35 @@ function Graph.parse_go_list(text)
   return records
 end
 
+--- @return Graph
+function Graph.new()
+  return setmetatable({ dirs = {}, test_deps = {} }, Graph)
+end
+
 --- @param records GoListRecord[] Records from `go list -test -json ./...`
 --- @return Graph
 function Graph.from_records(records)
-  local self = setmetatable({ dirs = {}, test_deps = {} }, Graph)
-
-  --- @type {[string]: true}
-  local packages = {}
+  local self = Graph.new()
   for _, record in ipairs(records) do
-    if not is_variant(record) and not is_test_binary(record) then
-      packages[record.ImportPath] = true
-      if record.Dir then
-        self.dirs[record.Dir] = record.ImportPath
-      end
-    end
+    self:visit_record(record)
   end
-
-  for _, record in ipairs(records) do
-    if is_test_binary(record) then
-      local pkg = record.ImportPath:sub(1, -#TEST_SUFFIX - 1)
-      if packages[pkg] then
-        local deps = { [pkg] = true }
-        for _, dep in ipairs(record.Deps or {}) do
-          deps[strip_variant(dep)] = true
-        end
-        self.test_deps[pkg] = deps
-      end
-    end
-  end
-
   return self
+end
+
+--- Adds a record to the graph, replacing what was known from an earlier
+--- record with the same import path. Records can be visited in any order.
+--- @param record GoListRecord
+function Graph:visit_record(record)
+  if is_test_binary(record) then
+    local pkg = record.ImportPath:sub(1, -#TEST_SUFFIX - 1)
+    local deps = { [pkg] = true }
+    for _, dep in ipairs(record.Deps or {}) do
+      deps[strip_variant(dep)] = true
+    end
+    self.test_deps[pkg] = deps
+  elseif not is_variant(record) and record.Dir then
+    self.dirs[record.Dir] = record.ImportPath
+  end
 end
 
 --- @param text string Output of `go list -test -json ./...`

@@ -93,4 +93,46 @@ describe("Graph", function()
       assert.are.same({}, graph:affected_tests("example-app/unknown"))
     end)
   end)
+
+  describe("visit_record", function()
+    it("gives the same graph regardless of record order", function()
+      local records = Graph.parse_go_list(read_fixture())
+      local reversed = Graph.from_records(vim.fn.reverse(records))
+
+      assert.are.same(graph, reversed)
+    end)
+
+    it("replaces a package's test dependencies when visited again", function()
+      graph:visit_record({
+        ImportPath = "example-app/api.test",
+        Name = "main",
+        Dir = "/work/example-app/api",
+        Deps = { "example-app/api", "example-app/store", "example-app/calc", "testing" },
+      })
+
+      assert.are.same({}, graph:affected_tests("example-app/internal/testutil"))
+      assert.are.same({ "example-app/api" }, graph:affected_tests("example-app/store"))
+    end)
+
+    it("adds a package that wasn't known", function()
+      graph:visit_record({
+        ImportPath = "example-app/report",
+        Name = "report",
+        Dir = "/work/example-app/report",
+        Deps = { "example-app/calc" },
+      })
+      graph:visit_record({
+        ImportPath = "example-app/report.test",
+        Name = "main",
+        Dir = "/work/example-app/report",
+        Deps = { "example-app/report [example-app/report.test]", "example-app/calc", "testing" },
+      })
+
+      assert.are.equal("example-app/report", graph:package_for_dir("/work/example-app/report"))
+      assert.are.same(
+        { "example-app/api", "example-app/calc", "example-app/report" },
+        graph:affected_tests("example-app/calc")
+      )
+    end)
+  end)
 end)
