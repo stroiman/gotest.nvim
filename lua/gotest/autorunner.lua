@@ -104,7 +104,12 @@ M.start = function()
     pattern = pattern,
     callback = function()
       M.create_buffer()
-      runner:run(M.buffer)
+      local buffer = M.buffer
+      local output = test_run.OutputBuffer:new(buffer)
+      local instance = test_run.new_test_run({ output_buf = output })
+      vim.api.nvim_set_option_value("modifiable", true, { buf = buffer })
+      vim.api.nvim_buf_set_lines(buffer, 0, -1, false, {})
+      runner:run(instance)
     end,
   })
 end

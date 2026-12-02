@@ -1,5 +1,3 @@
-local test_run = require("gotest.test_run")
-
 --- @class TestRunner
 --- @field currentProcess vim.SystemObj?
 local TestRunner = {}
@@ -19,15 +17,11 @@ function TestRunner:killCurrent()
   end
 end
 
---- @param buffer integer
-function TestRunner:run(buffer)
+--- @param instance TestRun
+function TestRunner:run(instance)
   -- print("BUF" .. buffer)
   --- @type string[]
   local errors = {}
-  local output = test_run.OutputBuffer:new(buffer)
-  local instance = test_run.new_test_run({ output_buf = output })
-  vim.api.nvim_set_option_value("modifiable", true, { buf = buffer })
-  vim.api.nvim_buf_set_lines(buffer, 0, -1, false, {})
 
   self:killCurrent()
   vim.api.nvim_exec_autocmds("User", {
