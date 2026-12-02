@@ -2,6 +2,7 @@ local f = require("gotest.functions")
 local output_window = require("gotest.output_window")
 local augroup = require("gotest.autogroup")
 local test_run = require("gotest.test_run")
+local TestRunner = require("gotest.test_runner")
 
 --- @class AutoRunnerModule
 --- @field opts? AutoRunnerOptions
@@ -96,68 +97,14 @@ M.start = function()
     return
   end
 
+  local runner = TestRunner:new()
+
   autocmd_id = vim.api.nvim_create_autocmd("BufWritePost", {
     group = augroup,
     pattern = pattern,
     callback = function()
-      --- @type string[]
-      local errors = {}
       M.create_buffer()
-      local output = test_run.OutputBuffer:new(M.buffer)
-      local instance = test_run.new_test_run({ output_buf = output })
-      vim.api.nvim_set_option_value("modifiable", true, { buf = M.buffer })
-      vim.api.nvim_buf_set_lines(M.buffer, 0, -1, false, {})
-
-      killCurrent()
-      vim.api.nvim_exec_autocmds("User", {
-        pattern = "GoTestStart",
-        data = { type = "start" },
-      })
-      local std_out_buffer = ""
-      local std_err_buffer = ""
-      currentProcess = vim.system({ "go", "test", "./...", "-test.short", "-json", "-vet=off" }, {
-        env = { GOEXPERIMENT = "jsonv2" },
-        text = true,
-        stdout = function(err, chunk)
-          if not chunk then
-            return
-          end
-          local data = vim.split(chunk, "\n")
-          data[1] = std_out_buffer .. data[1]
-          std_out_buffer = table.remove(data)
-          vim.schedule(function()
-            for _, line in ipairs(data) do
-              instance:process_line(line)
-            end
-          end)
-        end,
-        stderr = function(_, chunk)
-          if not chunk then
-            return
-          end
-          local data = vim.split(chunk, "\n")
-          data[1] = std_err_buffer .. data[1]
-          std_err_buffer = table.remove(data)
-          for _, line in ipairs(data) do
-            table.insert(errors, line)
-          end
-        end,
-      }, function(out)
-        currentProcess = nil
-        local exit_code = out.code
-        local success = exit_code == 0
-        vim.schedule(function()
-          instance:set_success(success)
-          vim.api.nvim_exec_autocmds("User", {
-            pattern = "GoTestDone",
-            data = {
-              type = "done",
-              exit_code = exit_code,
-              success = success,
-            },
-          })
-        end)
-      end)
+      runner:run(M.buffer)
     end,
   })
 end

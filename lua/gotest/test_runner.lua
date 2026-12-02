@@ -19,14 +19,15 @@ function TestRunner:killCurrent()
   end
 end
 
-function TestRunner:run()
+--- @param buffer integer
+function TestRunner:run(buffer)
+  -- print("BUF" .. buffer)
   --- @type string[]
   local errors = {}
-  M.create_buffer()
-  local output = test_run.OutputBuffer:new(M.buffer)
+  local output = test_run.OutputBuffer:new(buffer)
   local instance = test_run.new_test_run({ output_buf = output })
-  vim.api.nvim_set_option_value("modifiable", true, { buf = M.buffer })
-  vim.api.nvim_buf_set_lines(M.buffer, 0, -1, false, {})
+  vim.api.nvim_set_option_value("modifiable", true, { buf = buffer })
+  vim.api.nvim_buf_set_lines(buffer, 0, -1, false, {})
 
   self:killCurrent()
   vim.api.nvim_exec_autocmds("User", {
@@ -79,3 +80,5 @@ function TestRunner:run()
     end)
   end)
 end
+
+return TestRunner
