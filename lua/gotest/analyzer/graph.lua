@@ -11,10 +11,16 @@
 --- @field Dir? string
 --- @field ForTest? string
 --- @field Deps? string[]
+--- @field Module? GoListModule
+
+--- @class GoListModule
+--- @field Path string
+--- @field Dir? string
 
 --- @class Package
 --- @field import_path string
 --- @field dir? string
+--- @field module_dir? string Root directory of the package's module
 --- @field package test_deps? {[string]: true} Deps of the package's test binary; nil if it has no tests
 --- @field package graph Graph
 local Package = {}
@@ -25,17 +31,37 @@ function Package:has_tests()
   return self.test_deps ~= nil
 end
 
+--- The package's directory relative to its module root, as passed to
+--- `go test` from the module root, e.g. "./calc", or "." for the root package.
+--- @return string? nil if the directory or module is unknown
+function Package:relative_path()
+  local dir, module_dir = self.dir, self.module_dir
+  if not dir or not module_dir then
+    return nil
+  end
+  if dir == module_dir then
+    return "."
+  end
+  local prefix = module_dir .. "/"
+  if dir:sub(1, #prefix) ~= prefix then
+    return nil
+  end
+  return "./" .. dir:sub(#prefix + 1)
+end
+
 --- Finds the packages whose tests depend on this package, directly or
 --- indirectly, including this package if it has tests.
---- @return string[] import_paths Sorted; empty if no tests are affected
+--- @return Package[] Sorted by import path; empty if no tests are affected
 function Package:affected_tests()
   local result = {}
-  for import_path, pkg in pairs(self.graph.packages) do
+  for _, pkg in pairs(self.graph.packages) do
     if pkg.test_deps and pkg.test_deps[self.import_path] then
-      table.insert(result, import_path)
+      table.insert(result, pkg)
     end
   end
-  table.sort(result)
+  table.sort(result, function(a, b)
+    return a.import_path < b.import_path
+  end)
   return result
 end
 
@@ -123,6 +149,7 @@ function Graph:visit_record(record)
       self.dirs[pkg.dir] = nil
     end
     pkg.dir = record.Dir
+    pkg.module_dir = record.Module and record.Module.Dir
     if record.Dir then
       self.dirs[record.Dir] = pkg
     end

@@ -2,6 +2,13 @@
 	"Dir": "/work/example-app/api",
 	"ImportPath": "example-app/api",
 	"Name": "api",
+	"Module": {
+		"Path": "example-app",
+		"Main": true,
+		"Dir": "/work/example-app",
+		"GoMod": "/work/example-app/go.mod",
+		"GoVersion": "1.22"
+	},
 	"Deps": [
 		"example-app/calc",
 		"example-app/store"
@@ -10,12 +17,26 @@
 {
 	"Dir": "/work/example-app/calc",
 	"ImportPath": "example-app/calc",
-	"Name": "calc"
+	"Name": "calc",
+	"Module": {
+		"Path": "example-app",
+		"Main": true,
+		"Dir": "/work/example-app",
+		"GoMod": "/work/example-app/go.mod",
+		"GoVersion": "1.22"
+	}
 }
 {
 	"Dir": "/work/example-app/cmd/app",
 	"ImportPath": "example-app/cmd/app",
 	"Name": "main",
+	"Module": {
+		"Path": "example-app",
+		"Main": true,
+		"Dir": "/work/example-app",
+		"GoMod": "/work/example-app/go.mod",
+		"GoVersion": "1.22"
+	},
 	"Deps": [
 		"example-app/api",
 		"example-app/calc",
@@ -54,6 +75,13 @@
 	"Dir": "/work/example-app/internal/testutil",
 	"ImportPath": "example-app/internal/testutil",
 	"Name": "testutil",
+	"Module": {
+		"Path": "example-app",
+		"Main": true,
+		"Dir": "/work/example-app",
+		"GoMod": "/work/example-app/go.mod",
+		"GoVersion": "1.22"
+	},
 	"Deps": [
 		"bytes",
 		"cmp",
@@ -131,6 +159,13 @@
 	"Dir": "/work/example-app/store",
 	"ImportPath": "example-app/store",
 	"Name": "store",
+	"Module": {
+		"Path": "example-app",
+		"Main": true,
+		"Dir": "/work/example-app",
+		"GoMod": "/work/example-app/go.mod",
+		"GoVersion": "1.22"
+	},
 	"Deps": [
 		"example-app/calc"
 	]
@@ -139,6 +174,13 @@
 	"Dir": "/work/example-app/api",
 	"ImportPath": "example-app/api.test",
 	"Name": "main",
+	"Module": {
+		"Path": "example-app",
+		"Main": true,
+		"Dir": "/work/example-app",
+		"GoMod": "/work/example-app/go.mod",
+		"GoVersion": "1.22"
+	},
 	"Deps": [
 		"bufio",
 		"bytes",
@@ -280,6 +322,13 @@
 	"ImportPath": "example-app/api_test [example-app/api.test]",
 	"Name": "api_test",
 	"ForTest": "example-app/api",
+	"Module": {
+		"Path": "example-app",
+		"Main": true,
+		"Dir": "/work/example-app",
+		"GoMod": "/work/example-app/go.mod",
+		"GoVersion": "1.22"
+	},
 	"Deps": [
 		"bytes",
 		"cmp",
@@ -361,6 +410,13 @@
 	"Dir": "/work/example-app/calc",
 	"ImportPath": "example-app/calc.test",
 	"Name": "main",
+	"Module": {
+		"Path": "example-app",
+		"Main": true,
+		"Dir": "/work/example-app",
+		"GoMod": "/work/example-app/go.mod",
+		"GoVersion": "1.22"
+	},
 	"Deps": [
 		"bufio",
 		"bytes",
@@ -498,6 +554,13 @@
 	"ImportPath": "example-app/calc [example-app/calc.test]",
 	"Name": "calc",
 	"ForTest": "example-app/calc",
+	"Module": {
+		"Path": "example-app",
+		"Main": true,
+		"Dir": "/work/example-app",
+		"GoMod": "/work/example-app/go.mod",
+		"GoVersion": "1.22"
+	},
 	"Deps": [
 		"bytes",
 		"cmp",
