@@ -237,7 +237,6 @@ end
 --- @param line string
 function TestRun:process_line(line)
   table.insert(self.debug_raw, line)
-  table.insert(self.debug_raw, "Thinking ...")
   local data = vim.json.decode(line)
   local package_name = data.Package
   local test_name = data.Test
