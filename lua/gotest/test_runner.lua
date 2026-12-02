@@ -1,3 +1,5 @@
+local analyzer = require("gotest.analyzer")
+
 --- @class TestRunner
 --- @field currentProcess vim.SystemObj?
 local TestRunner = {}
@@ -18,10 +20,11 @@ function TestRunner:killCurrent()
 end
 
 --- @param instance TestRun
-function TestRunner:run(instance)
+function TestRunner:run(file, instance)
   -- print("BUF" .. buffer)
   --- @type string[]
   local errors = {}
+  local dependees = analyzer.get_file_dependees(file)
 
   self:killCurrent()
   vim.api.nvim_exec_autocmds("User", {
@@ -30,7 +33,11 @@ function TestRunner:run(instance)
   })
   local std_out_buffer = ""
   local std_err_buffer = ""
-  self.currentProcess = vim.system({ "go", "test", "./...", "-test.short", "-json", "-vet=off" }, {
+  local cmd = { "go", "test", "-test.short", "-json", "-vet=off" } -- , "./..." }
+  for _, v in ipairs(dependees) do
+    cmd[#cmd + 1] = v
+  end
+  self.currentProcess = vim.system(cmd, {
     env = { GOEXPERIMENT = "jsonv2" },
     text = true,
     stdout = function(_, chunk)

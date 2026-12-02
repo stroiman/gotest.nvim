@@ -102,14 +102,14 @@ M.start = function()
   autocmd_id = vim.api.nvim_create_autocmd("BufWritePost", {
     group = augroup,
     pattern = pattern,
-    callback = function()
+    callback = function(event)
       M.create_buffer()
       local buffer = M.buffer
       local output = test_run.OutputBuffer:new(buffer)
       local instance = test_run.new_test_run({ output_buf = output })
       vim.api.nvim_set_option_value("modifiable", true, { buf = buffer })
       vim.api.nvim_buf_set_lines(buffer, 0, -1, false, {})
-      runner:run(instance)
+      runner:run(event.file, instance)
     end,
   })
 end

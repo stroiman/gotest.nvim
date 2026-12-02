@@ -1,4 +1,4 @@
--- These tests replace global state (vim.system) and write files. Running them
+-- These te
 -- with a full user config lets other plugins (formatters, LSP) hit the fake.
 assert(
   vim.g.gotest_minimal_init,
@@ -58,7 +58,13 @@ local function fake_system(result)
       emit(opts.stderr, result.stderr)
       on_exit({ code = result.code, signal = 0 })
     end)
-    return { kill = function() end, wait = function() end, is_closing = function() return true end }
+    return {
+      kill = function() end,
+      wait = function() end,
+      is_closing = function()
+        return true
+      end,
+    }
   end
   return calls
 end
@@ -114,7 +120,7 @@ describe("autorunner", function()
     save_go_file_and_wait()
 
     assert.are.equal(1, #calls)
-    assert.are.same({ "go", "test", "./...", "-test.short", "-json", "-vet=off" }, calls[1].cmd)
+    assert.are.same({ "go", "test", "-test.short", "-json", "-vet=off", "./..." }, calls[1].cmd)
     assert.are.equal("jsonv2", calls[1].opts.env.GOEXPERIMENT)
 
     assert.are.same({ type = "done", exit_code = 0, success = true }, done_event)

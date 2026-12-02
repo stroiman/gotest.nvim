@@ -37,6 +37,10 @@ local DEFAULT_SETTINGS = {
   --- create a user command.
   --- @type string | nil
   user_command = "Got",
+
+  analyzer = {
+    enabled = true,
+  },
 }
 
 local commands = {
@@ -52,6 +56,13 @@ local commands = {
   ShowLast = function()
     test_run.debug_raw()
   end,
+  DebugAnalyzer = function()
+    analyzer.print_curr_deps()
+    analyzer.debug()
+  end,
+  DebugCurrent = function()
+    analyzer.print_curr_deps()
+  end,
 }
 
 --- Current configuration settings
@@ -66,14 +77,9 @@ M.setup = function(opts)
     settings = vim.tbl_deep_extend("force", settings, opts)
   end
   M.settings = settings
-  -- local default_options = {
-  --   analyzer = {
-  --     enabled = false,
-  --   },
-  -- }
-  -- if opts.analyzer and opts.analyzer.enabled then
-  --   analyzer.setup()
-  -- end
+  if settings.analyzer.enabled then
+    analyzer.setup()
+  end
   autorunner.setup({ aucommand_pattern = settings.aucommand_pattern })
   output_window.setup(settings.output_window)
 
