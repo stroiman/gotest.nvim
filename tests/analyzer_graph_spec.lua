@@ -4,6 +4,7 @@ local fixtures = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h")
 
 -- Regenerate in tests/fixtures/gomod with:
 --   go list -test -json=ImportPath,Name,Dir,ForTest,Deps,Module ./... | sed "s|$PWD|/work/example-app|g" > ../go_list_test.json
+--- @return string
 local function read_fixture()
   return table.concat(vim.fn.readfile(fixtures .. "/go_list_test.json"), "\n")
 end
@@ -50,6 +51,7 @@ describe("Graph.parse_go_list", function()
 end)
 
 describe("Graph", function()
+  --- @type Graph
   local graph
 
   before_each(function()
@@ -58,7 +60,7 @@ describe("Graph", function()
 
   describe("package_for_dir", function()
     it("finds a package with tests in the same package", function()
-      local calc = graph:package_for_dir("/work/example-app/calc")
+      local calc = assert(graph:package_for_dir("/work/example-app/calc"))
 
       assert.are.equal("example-app/calc", calc.import_path)
       assert.are.equal("./calc", calc:relative_path())
@@ -67,7 +69,7 @@ describe("Graph", function()
     end)
 
     it("finds a package with tests in an external test package", function()
-      local api = graph:package_for_dir("/work/example-app/api")
+      local api = assert(graph:package_for_dir("/work/example-app/api"))
 
       assert.are.equal("example-app/api", api.import_path)
       assert.are.equal("./api", api:relative_path())
@@ -76,7 +78,7 @@ describe("Graph", function()
     end)
 
     it("finds a package without tests, imported by a package with tests", function()
-      local store = graph:package_for_dir("/work/example-app/store")
+      local store = assert(graph:package_for_dir("/work/example-app/store"))
 
       assert.are.equal("example-app/store", store.import_path)
       assert.are.equal("./store", store:relative_path())
@@ -85,7 +87,7 @@ describe("Graph", function()
     end)
 
     it("finds a package only imported by test code", function()
-      local testutil = graph:package_for_dir("/work/example-app/internal/testutil")
+      local testutil = assert(graph:package_for_dir("/work/example-app/internal/testutil"))
 
       assert.are.equal("example-app/internal/testutil", testutil.import_path)
       assert.are.equal("./internal/testutil", testutil:relative_path())
@@ -94,7 +96,7 @@ describe("Graph", function()
     end)
 
     it("finds a package without tests that is not imported", function()
-      local app = graph:package_for_dir("/work/example-app/cmd/app")
+      local app = assert(graph:package_for_dir("/work/example-app/cmd/app"))
 
       assert.are.equal("example-app/cmd/app", app.import_path)
       assert.are.equal("./cmd/app", app:relative_path())
@@ -109,7 +111,7 @@ describe("Graph", function()
 
   describe("package_for_file", function()
     it("finds the package of the file's directory", function()
-      local calc = graph:package_for_dir("/work/example-app/calc")
+      local calc = assert(graph:package_for_dir("/work/example-app/calc"))
 
       assert.are.equal(calc, graph:package_for_file("/work/example-app/calc/calc_test.go"))
     end)
@@ -130,8 +132,8 @@ describe("Graph", function()
         "/work/example-app/internal/testutil",
         "/work/example-app/store",
       }) do
-        local expected = graph:package_for_dir(dir)
-        local actual = reversed:package_for_dir(dir)
+        local expected = assert(graph:package_for_dir(dir))
+        local actual = assert(reversed:package_for_dir(dir))
         assert.are.equal(expected.import_path, actual.import_path)
         assert.are.same(import_paths(expected:affected_tests()), import_paths(actual:affected_tests()))
       end
@@ -145,8 +147,8 @@ describe("Graph", function()
         Deps = { "example-app/api", "example-app/store", "example-app/calc", "testing" },
       })
 
-      local testutil = graph:package_for_dir("/work/example-app/internal/testutil")
-      local store = graph:package_for_dir("/work/example-app/store")
+      local testutil = assert(graph:package_for_dir("/work/example-app/internal/testutil"))
+      local store = assert(graph:package_for_dir("/work/example-app/store"))
 
       assert.are.same({}, import_paths(testutil:affected_tests()))
       assert.are.same({ "example-app/api" }, import_paths(store:affected_tests()))
@@ -166,8 +168,8 @@ describe("Graph", function()
         Deps = { "example-app/report [example-app/report.test]", "example-app/calc", "testing" },
       })
 
-      local report = graph:package_for_dir("/work/example-app/report")
-      local calc = graph:package_for_dir("/work/example-app/calc")
+      local report = assert(graph:package_for_dir("/work/example-app/report"))
+      local calc = assert(graph:package_for_dir("/work/example-app/calc"))
 
       assert.is_true(report:has_tests())
       assert.are.same({ "example-app/api", "example-app/calc", "example-app/report" }, import_paths(calc:affected_tests()))
