@@ -50,13 +50,44 @@ describe("Graph", function()
   end)
 
   describe("package_for_dir", function()
-    it("finds the package in a directory", function()
-      assert.are.equal("example-app/calc", graph:package_for_dir("/work/example-app/calc").import_path)
-      assert.are.equal("example-app/cmd/app", graph:package_for_dir("/work/example-app/cmd/app").import_path)
+    it("finds a package with tests in the same package", function()
+      local calc = graph:package_for_dir("/work/example-app/calc")
+
+      assert.are.equal("example-app/calc", calc.import_path)
+      assert.is_true(calc:has_tests())
+      assert.are.same({ "example-app/api", "example-app/calc" }, calc:affected_tests())
     end)
 
-    it("finds the package, not its test variants, in a directory with external tests", function()
-      assert.are.equal("example-app/api", graph:package_for_dir("/work/example-app/api").import_path)
+    it("finds a package with tests in an external test package", function()
+      local api = graph:package_for_dir("/work/example-app/api")
+
+      assert.are.equal("example-app/api", api.import_path)
+      assert.is_true(api:has_tests())
+      assert.are.same({ "example-app/api" }, api:affected_tests())
+    end)
+
+    it("finds a package without tests, imported by a package with tests", function()
+      local store = graph:package_for_dir("/work/example-app/store")
+
+      assert.are.equal("example-app/store", store.import_path)
+      assert.is_false(store:has_tests())
+      assert.are.same({ "example-app/api" }, store:affected_tests())
+    end)
+
+    it("finds a package only imported by test code", function()
+      local testutil = graph:package_for_dir("/work/example-app/internal/testutil")
+
+      assert.are.equal("example-app/internal/testutil", testutil.import_path)
+      assert.is_false(testutil:has_tests())
+      assert.are.same({ "example-app/api" }, testutil:affected_tests())
+    end)
+
+    it("finds a package without tests that is not imported", function()
+      local app = graph:package_for_dir("/work/example-app/cmd/app")
+
+      assert.are.equal("example-app/cmd/app", app.import_path)
+      assert.is_false(app:has_tests())
+      assert.are.same({}, app:affected_tests())
     end)
 
     it("returns nil for a directory outside the module", function()
@@ -65,57 +96,14 @@ describe("Graph", function()
   end)
 
   describe("package_for_file", function()
-    it("finds the package of a file", function()
-      assert.are.equal("example-app/calc", graph:package_for_file("/work/example-app/calc/calc_test.go").import_path)
+    it("finds the package of the file's directory", function()
+      local calc = graph:package_for_dir("/work/example-app/calc")
+
+      assert.are.equal(calc, graph:package_for_file("/work/example-app/calc/calc_test.go"))
     end)
 
     it("returns nil for a file outside the module", function()
       assert.is_nil(graph:package_for_file("/work/other/main.go"))
-    end)
-  end)
-
-  describe("Package", function()
-    describe("has_tests", function()
-      it("is true for a package with tests", function()
-        assert.is_true(graph:package_for_dir("/work/example-app/calc"):has_tests())
-        assert.is_true(graph:package_for_dir("/work/example-app/api"):has_tests())
-      end)
-
-      it("is false for a package without tests", function()
-        assert.is_false(graph:package_for_dir("/work/example-app/store"):has_tests())
-      end)
-    end)
-
-    describe("affected_tests", function()
-      it("includes the package's own tests, in the same package", function()
-        local calc = graph:package_for_dir("/work/example-app/calc")
-        assert.are.same({ "example-app/api", "example-app/calc" }, calc:affected_tests())
-      end)
-
-      it("includes the package's own tests, in an external test package", function()
-        local api = graph:package_for_dir("/work/example-app/api")
-        assert.are.same({ "example-app/api" }, api:affected_tests())
-      end)
-
-      it("includes tests that depend on the package indirectly", function()
-        local calc = graph:package_for_dir("/work/example-app/calc")
-        assert.is_true(vim.tbl_contains(calc:affected_tests(), "example-app/api"))
-      end)
-
-      it("includes dependees' tests for a package without tests", function()
-        local store = graph:package_for_dir("/work/example-app/store")
-        assert.are.same({ "example-app/api" }, store:affected_tests())
-      end)
-
-      it("includes tests where only the test code imports the package", function()
-        local testutil = graph:package_for_dir("/work/example-app/internal/testutil")
-        assert.are.same({ "example-app/api" }, testutil:affected_tests())
-      end)
-
-      it("is empty for a package that has no tests and is not imported", function()
-        local app = graph:package_for_dir("/work/example-app/cmd/app")
-        assert.are.same({}, app:affected_tests())
-      end)
     end)
   end)
 
