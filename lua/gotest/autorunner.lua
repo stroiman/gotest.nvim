@@ -120,7 +120,7 @@ M.setup = function(opts)
         local success = exit_code == 0
         vim.schedule(function()
           instance:set_success(success)
-          vim.api.nvim_exec_autocmds("user", {
+          vim.api.nvim_exec_autocmds("User", {
             pattern = "GoTestDone",
             data = {
               type = "done",
