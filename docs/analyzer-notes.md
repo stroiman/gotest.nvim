@@ -22,7 +22,6 @@ test binary.
   `<package>.test` record arrives to replace them. Saving its dependencies
   would still run its (now non-existent) tests.
 - A deleted package keeps its directory and test dependencies.
-- A package moved to another directory keeps its old directory entry.
 
 Possible approaches:
 

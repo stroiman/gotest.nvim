@@ -12,9 +12,36 @@
 --- @field ForTest? string
 --- @field Deps? string[]
 
+--- @class Package
+--- @field import_path string
+--- @field dir? string
+--- @field package test_deps? {[string]: true} Deps of the package's test binary; nil if it has no tests
+--- @field package graph Graph
+local Package = {}
+Package.__index = Package
+
+--- @return boolean
+function Package:has_tests()
+  return self.test_deps ~= nil
+end
+
+--- Finds the packages whose tests depend on this package, directly or
+--- indirectly, including this package if it has tests.
+--- @return string[] import_paths Sorted; empty if no tests are affected
+function Package:affected_tests()
+  local result = {}
+  for import_path, pkg in pairs(self.graph.packages) do
+    if pkg.test_deps and pkg.test_deps[self.import_path] then
+      table.insert(result, import_path)
+    end
+  end
+  table.sort(result)
+  return result
+end
+
 --- @class Graph
---- @field private dirs {[string]: string} Directory -> import path
---- @field private test_deps {[string]: {[string]: true}} Package with tests -> its test binary's deps
+--- @field package packages {[string]: Package} Import path -> package
+--- @field private dirs {[string]: Package} Directory -> package
 local Graph = {}
 Graph.__index = Graph
 
@@ -66,7 +93,7 @@ end
 
 --- @return Graph
 function Graph.new()
-  return setmetatable({ dirs = {}, test_deps = {} }, Graph)
+  return setmetatable({ packages = {}, dirs = {} }, Graph)
 end
 
 --- @param records GoListRecord[] Records from `go list -test -json ./...`
@@ -84,15 +111,34 @@ end
 --- @param record GoListRecord
 function Graph:visit_record(record)
   if is_test_binary(record) then
-    local pkg = record.ImportPath:sub(1, -#TEST_SUFFIX - 1)
-    local deps = { [pkg] = true }
+    local pkg = self:get_package(record.ImportPath:sub(1, -#TEST_SUFFIX - 1))
+    local deps = { [pkg.import_path] = true }
     for _, dep in ipairs(record.Deps or {}) do
       deps[strip_variant(dep)] = true
     end
-    self.test_deps[pkg] = deps
-  elseif not is_variant(record) and record.Dir then
-    self.dirs[record.Dir] = record.ImportPath
+    pkg.test_deps = deps
+  elseif not is_variant(record) then
+    local pkg = self:get_package(record.ImportPath)
+    if pkg.dir and pkg.dir ~= record.Dir then
+      self.dirs[pkg.dir] = nil
+    end
+    pkg.dir = record.Dir
+    if record.Dir then
+      self.dirs[record.Dir] = pkg
+    end
   end
+end
+
+--- @param import_path string
+--- @return Package
+--- @private
+function Graph:get_package(import_path)
+  local pkg = self.packages[import_path]
+  if not pkg then
+    pkg = setmetatable({ import_path = import_path, graph = self }, Package)
+    self.packages[import_path] = pkg
+  end
+  return pkg
 end
 
 --- @param text string Output of `go list -test -json ./...`
@@ -101,25 +147,16 @@ function Graph.from_go_list(text)
   return Graph.from_records(Graph.parse_go_list(text))
 end
 
---- @param dir string Absolute directory, e.g., of a saved file
---- @return string? import_path nil if the directory isn't a package in the module
+--- @param dir string Absolute directory
+--- @return Package? nil if the directory isn't a package in the module
 function Graph:package_for_dir(dir)
   return self.dirs[dir]
 end
 
---- Finds the packages whose tests depend on a package, directly or
---- indirectly, including the package itself if it has tests.
---- @param import_path string
---- @return string[] import_paths Sorted; empty if no tests are affected
-function Graph:affected_tests(import_path)
-  local result = {}
-  for pkg, deps in pairs(self.test_deps) do
-    if deps[import_path] then
-      table.insert(result, pkg)
-    end
-  end
-  table.sort(result)
-  return result
+--- @param file string Absolute path of a file, e.g., a saved file
+--- @return Package? nil if the file isn't in a package in the module
+function Graph:package_for_file(file)
+  return self:package_for_dir(vim.fs.dirname(file))
 end
 
 return Graph
