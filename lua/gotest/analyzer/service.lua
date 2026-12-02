@@ -8,7 +8,9 @@ local Graph = require("gotest.analyzer.graph")
 --- @class AnalyzerDeps
 --- @field find_module fun(dir: string): string? Root directory of the module containing dir
 --- @field list_packages fun(module_dir: string, on_done: fun(err: string?, output: string?)) Runs `go list -test -json=ImportPath,Name,Dir,ForTest,Deps,Module ./...` in module_dir
---- @field on_error? fun(err: string)
+
+--- @class AnalyzerOptions
+--- @field on_error? fun(err: string) Called when a module can't be analysed
 
 --- @class AnalyzerModule
 --- @field graph? Graph nil until the module has been analysed
@@ -16,14 +18,16 @@ local Graph = require("gotest.analyzer.graph")
 
 --- @class Analyzer
 --- @field private deps AnalyzerDeps
+--- @field private opts AnalyzerOptions
 --- @field private modules {[string]: AnalyzerModule} Module directory -> module
 local Analyzer = {}
 Analyzer.__index = Analyzer
 
 --- @param deps AnalyzerDeps
+--- @param opts? AnalyzerOptions
 --- @return Analyzer
-function Analyzer.new(deps)
-  return setmetatable({ deps = deps, modules = {} }, Analyzer)
+function Analyzer.new(deps, opts)
+  return setmetatable({ deps = deps, opts = opts or {}, modules = {} }, Analyzer)
 end
 
 --- @param file string
@@ -43,8 +47,8 @@ function Analyzer:analyse(module_dir)
   end
   module.loading = true
   local function report(err)
-    if self.deps.on_error then
-      self.deps.on_error(err)
+    if self.opts.on_error then
+      self.opts.on_error(err)
     end
   end
   self.deps.list_packages(module_dir, function(err, output)

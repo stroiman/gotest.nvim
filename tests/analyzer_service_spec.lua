@@ -55,6 +55,7 @@ describe("Analyzer", function()
       list_packages = function(module_dir, on_done)
         table.insert(calls, { module_dir = module_dir, on_done = on_done })
       end,
+    }, {
       on_error = function(err)
         table.insert(errors, err)
       end,
