@@ -3,7 +3,13 @@ local output_window = require("gotest.output_window")
 local augroup = require("gotest.autogroup")
 local test_run = require("gotest.test_run")
 
+--- @class AutoRunnerModule
+--- @field opts? AutoRunnerOptions
 local M = {}
+
+--- The ID of the BufWritePost autocmd that triggers a test run
+--- @type integer?
+local autocmd_id
 
 M.del_buffer = function()
   if M.buffer and vim.api.nvim_buf_is_valid(M.buffer) then
@@ -62,13 +68,35 @@ end
 
 --- @param opts? AutoRunnerOptions
 M.setup = function(opts)
+  M.opts = opts
+  M.start()
+end
+
+--- Stop listening to BufWritePost events, so tests are no longer automatically
+--- executed.
+M.stop = function()
+  killCurrent()
+  if autocmd_id then
+    pcall(vim.api.nvim_del_autocmd, autocmd_id)
+    autocmd_id = nil
+  end
+end
+
+--- Start listening to BufWritePost events, automatically executing tests as
+--- files are saved.
+M.start = function()
+  local opts = M.opts
   --- @type string | string[]
   local pattern = "*.go"
   if opts and opts.aucommand_pattern then
     pattern = opts.aucommand_pattern
   end
 
-  vim.api.nvim_create_autocmd("BufWritePost", {
+  if autocmd_id then
+    return
+  end
+
+  autocmd_id = vim.api.nvim_create_autocmd("BufWritePost", {
     group = augroup,
     pattern = pattern,
     callback = function()

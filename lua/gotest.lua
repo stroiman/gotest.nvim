@@ -44,7 +44,7 @@ local commands = {
     M.start()
   end,
   Stop = function()
-    M.unload()
+    M.stop()
   end,
   OutputShow = function()
     output_window.show_output()
@@ -94,7 +94,15 @@ M.setup = function(opts)
   })
 end
 
-M.start = function() end
+--- Starts listening to BufWritePost events, triggering test runs
+M.start = function()
+  autorunner.start()
+end
+
+--- Stops listening to BufWritePost events, pausing automatic test runs
+M.stop = function()
+  autorunner.stop()
+end
 
 --- Cleans up resources, e.g., removes autocommands.
 -- This function primarily serves a purpose for it's own development, to allow
@@ -102,6 +110,7 @@ M.start = function() end
 -- it useful too in the current state of the plugin that doesn't allow for _any_
 -- customization.
 M.unload = function()
+  M.stop()
   if settings.user_command then
     -- ignore error, command already deleted
     pcall(vim.api.nvim_del_user_command, settings.user_command)
@@ -111,8 +120,6 @@ M.unload = function()
   autorunner.unload()
   analyzer.unload()
 end
-
-M.stop = M.unload
 
 if auto_setup then
   -- This is for the special case that this plugin file is executed straight
