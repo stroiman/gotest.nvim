@@ -111,11 +111,12 @@ local process_buf_dependencies = function(buffer)
   vim.fn.jobstart({ "go", "list", "-json" }, {
     cwd = dir,
     stdout_buffered = true,
-    on_stdout = function(_, data)
-      if not data then
+    --- @param data string[]
+    on_stdout = function(_, lines)
+      if not lines then
         return
       end
-      data = table.concat(data, "\n")
+      local data = table.concat(lines, "\n")
       local parsed = vim.json.decode(data)
       local package = parsed.ImportPath
       ensure_key(cache.dirs, dir).package = package
@@ -128,11 +129,11 @@ local process_buf_dependencies = function(buffer)
   vim.fn.jobstart({ "go", "list", "-test", "-json" }, {
     cwd = dir,
     stdout_buffered = true,
-    on_stdout = function(_, data)
-      if not data then
+    on_stdout = function(_, lines)
+      if not lines then
         return
       end
-      data = table.concat(data, "\n")
+      local data = table.concat(lines, "\n")
     end,
     on_exit = function(k) end,
   })
